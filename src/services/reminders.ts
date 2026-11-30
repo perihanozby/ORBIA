@@ -4,7 +4,88 @@ import notifee, {
   TriggerType,
 } from '@notifee/react-native';
 import { translate, type Language } from '../app/strings';
+import type { Snapshot } from '../domain/models';
+import { planItemReminders } from '../domain/reminderPlan';
 const reminderId = 'orbia-daily';
+export async function requestReminderPermission() {
+  return (
+    (await notifee.requestPermission()).authorizationStatus >=
+    AuthorizationStatus.AUTHORIZED
+  );
+}
+let itemSync: Promise<unknown> = Promise.resolve();
+export function syncItemReminders(
+  data: Snapshot,
+  language: Language,
+): Promise<{ total: number; scheduled: number }> {
+  const job = itemSync
+    .catch(() => undefined)
+    .then(async () => {
+      const plan = planItemReminders(data);
+      const desired = plan.slice(0, 49);
+      const ids = new Set(desired.map(item => item.id));
+      const existing = await notifee.getTriggerNotifications();
+      for (const entry of existing) {
+        const id = entry.notification.id;
+        if (
+          id &&
+          (id.startsWith('orbia-task-') || id.startsWith('orbia-habit-')) &&
+          !ids.has(id)
+        ) {
+          await notifee.cancelNotification(id);
+        }
+      }
+      if (!desired.length) {
+        return { total: plan.length, scheduled: 0 };
+      }
+      const settings = await notifee.getNotificationSettings();
+      if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) {
+        return { total: plan.length, scheduled: 0 };
+      }
+      const channelId = await notifee.createChannel({
+        id: 'item-reminders',
+        name: translate(language, 'itemReminders'),
+      });
+      for (const item of desired) {
+        const signature = JSON.stringify([
+          item.timestamp,
+          item.repeat,
+          item.title,
+          new Date().getTimezoneOffset(),
+        ]);
+        if (
+          existing.some(
+            entry =>
+              entry.notification.id === item.id &&
+              entry.notification.data?.orbiaSchedule === signature,
+          )
+        ) {
+          continue;
+        }
+        await notifee.createTriggerNotification(
+          {
+            id: item.id,
+            title: 'ORBIA',
+            body: item.title,
+            data: { orbiaSchedule: signature },
+            android: {
+              channelId,
+              smallIcon: 'ic_notification',
+              pressAction: { id: 'default' },
+            },
+          },
+          {
+            type: TriggerType.TIMESTAMP,
+            timestamp: item.timestamp,
+            ...(item.repeat ? { repeatFrequency: RepeatFrequency.WEEKLY } : {}),
+          },
+        );
+      }
+      return { total: plan.length, scheduled: desired.length };
+    });
+  itemSync = job;
+  return job;
+}
 export async function enableReminders(
   language: Language,
   time: string,

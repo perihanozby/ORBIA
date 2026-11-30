@@ -59,17 +59,20 @@ export function Button({
   secondary = false,
   disabled = false,
   selected = false,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   secondary?: boolean;
   disabled?: boolean;
   selected?: boolean;
+  accessibilityLabel?: string;
 }) {
   const { c } = useUi();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
@@ -187,17 +190,20 @@ export function Check({
   checked,
   label,
   onPress,
+  disabled = false,
 }: {
   checked: boolean;
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   const { c } = useUi();
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={styles.checkTarget}
     >

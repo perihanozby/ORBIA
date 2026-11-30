@@ -1,14 +1,22 @@
-import type { Snapshot } from '../domain/models';
+import { goalActivityKinds, type Snapshot } from '../domain/models';
 import { localDate, validateTitle } from '../domain/productivity';
+import { validateTime, isUtcTimestamp } from '../domain/time';
 export interface Backup {
+  schemaVersion?: number;
   format: 'orbia';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   data: Snapshot;
 }
 export const makeBackup = (data: Snapshot): string =>
   JSON.stringify(
-    { format: 'orbia', version: 2, exportedAt: new Date().toISOString(), data },
+    {
+      format: 'orbia',
+      version: 3,
+      schemaVersion: 4,
+      exportedAt: new Date().toISOString(),
+      data,
+    },
     null,
     2,
   );
@@ -33,13 +41,19 @@ export function parseBackup(input: string): Backup {
   }
   if (
     raw.format !== 'orbia' ||
-    (raw.version !== 1 && raw.version !== 2) ||
-    typeof raw.exportedAt !== 'string' ||
-    !Number.isFinite(Date.parse(raw.exportedAt))
+    (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) ||
+    !isUtcTimestamp(raw.exportedAt) ||
+    (raw.schemaVersion !== undefined &&
+      (!Number.isInteger(raw.schemaVersion) ||
+        Number(raw.schemaVersion) > 4 ||
+        Number(raw.schemaVersion) < 1))
   ) {
     throw new Error('invalidBackup');
   }
   const data = object(raw.data);
+  if (data.goalActivities === undefined && Number(raw.version) < 3) {
+    data.goalActivities = [];
+  }
   if (data.subtasks === undefined && raw.version === 1) {
     data.subtasks = [];
   }
@@ -69,16 +83,15 @@ export function parseBackup(input: string): Backup {
       !['running', 'paused', 'finished', 'cancelled'].includes(
         String(row.state),
       ) ||
-      typeof row.createdAt !== 'string' ||
-      !Number.isFinite(Date.parse(row.createdAt)) ||
-      typeof row.updatedAt !== 'string' ||
-      !Number.isFinite(Date.parse(row.updatedAt))
+      !isUtcTimestamp(row.createdAt) ||
+      !isUtcTimestamp(row.updatedAt)
     ) {
       throw new Error('invalidBackup');
     }
     focusIds.add(row.id);
   }
   const tables = [
+    'goalActivities',
     'subtasks',
     'tasks',
     'goals',
@@ -107,10 +120,10 @@ export function parseBackup(input: string): Backup {
           throw new Error('invalidBackup');
         }
         ids[table].add(row.id);
-        if (!text(row.title)) {
+        if (table !== 'goalActivities' && !text(row.title)) {
           throw new Error('invalidBackup');
         }
-        if (table !== 'notes') {
+        if (table !== 'notes' && table !== 'goalActivities') {
           validateTitle(row.title as string);
         }
       }
@@ -118,9 +131,35 @@ export function parseBackup(input: string): Backup {
   }
   const rows = (table: (typeof tables)[number]) =>
     data[table] as Record<string, unknown>[];
-  const timestamp = (value: unknown) =>
-    typeof value === 'string' && Number.isFinite(Date.parse(value));
+  const timestamp = isUtcTimestamp;
+  for (const row of rows('goalActivities')) {
+    if (
+      !ids.goals.has(String(row.goalId)) ||
+      !goalActivityKinds.includes(
+        row.kind as (typeof goalActivityKinds)[number],
+      ) ||
+      !text(row.subject) ||
+      !timestamp(row.createdAt)
+    ) {
+      throw new Error('invalidBackup');
+    }
+  }
   for (const row of rows('tasks')) {
+    if (Number(raw.version) < 3) {
+      row.dueTime = null;
+      row.tags = '';
+      row.reminderTime = null;
+    }
+    if (
+      !text(row.tags) ||
+      String(row.tags).length > 500 ||
+      !text(row.dueTime, true) ||
+      !text(row.reminderTime, true)
+    ) {
+      throw new Error('invalidBackup');
+    }
+    validateTime(row.dueTime as string | null);
+    validateTime(row.reminderTime as string | null);
     if (row.recurrence === undefined && raw.version === 1) {
       row.recurrence = 'none';
     }
@@ -195,6 +234,27 @@ export function parseBackup(input: string): Backup {
     }
   }
   for (const row of rows('goals')) {
+    if (Number(raw.version) < 3) {
+      row.targetDate = null;
+      row.lifeArea = '';
+      row.completedAt = null;
+    }
+    if (
+      !text(row.completedAt, true) ||
+      (row.completedAt !== null && !timestamp(row.completedAt))
+    ) {
+      throw new Error('invalidBackup');
+    }
+    if (
+      !text(row.targetDate, true) ||
+      !text(row.lifeArea) ||
+      String(row.lifeArea).length > 100
+    ) {
+      throw new Error('invalidBackup');
+    }
+    if (row.targetDate) {
+      localDate(row.targetDate as string);
+    }
     if (
       !text(row.description) ||
       ![0, 1].includes(row.archived as number) ||
@@ -212,6 +272,13 @@ export function parseBackup(input: string): Backup {
     }
   }
   for (const row of rows('habits')) {
+    if (Number(raw.version) < 3) {
+      row.reminderTime = null;
+    }
+    if (!text(row.reminderTime, true)) {
+      throw new Error('invalidBackup');
+    }
+    validateTime(row.reminderTime as string | null);
     if (
       !text(row.description) ||
       ![0, 1].includes(row.archived as number) ||

@@ -1,3 +1,11 @@
+# Brand asset update — 2026-11-30
+
+Original orbit vector source assets/brand/orbia-icon.svg; generated 512px Play icon, TR/EN 1024×500 true-RGB opaque feature graphics in release/store/. Original legacy density launcher icons complement existing adaptive icon and Android12 splash. Generated locally by scripts/generate-store-assets.cjs; no stock imagery or distributed third-party font. Mandatory Soft Harmony palette preserved.
+
+Store listings in release/store/listing-en.json and listing-tr.json. Real application screenshots must come from the current package and be reviewed; do not fabricate UI, use private user content or reuse legacy-package screenshots as current evidence.
+
+## Historical brand guidance
+
 ﻿# Brand guidelines
 
 Soft Harmony: calm, elegant, modern, premium. Light flagship; coherent optional dark theme. Original geometric orbit mark to be designed. No assets created yet. Verify name availability before publication.

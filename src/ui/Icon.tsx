@@ -1,6 +1,13 @@
 import React from 'react';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
-export type IconName = 'today' | 'tasks' | 'goals' | 'habits' | 'more';
+export type IconName =
+  | 'today'
+  | 'tasks'
+  | 'goals'
+  | 'habits'
+  | 'more'
+  | 'previous'
+  | 'next';
 export function Icon({
   name,
   color,
@@ -28,6 +35,8 @@ export function Icon({
           <Path d="m15 9-2 4-4 2 2-4Z" />
         </>
       )}
+      {name === 'previous' && <Path d="m15 6-6 6 6 6" />}
+      {name === 'next' && <Path d="m9 6 6 6-6 6" />}
       {name === 'tasks' && (
         <>
           <Rect x={4} y={4} width={16} height={16} rx={5} />

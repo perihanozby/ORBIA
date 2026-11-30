@@ -1,3 +1,15 @@
+# Architecture update — 2026-11-30
+
+React Navigation five tabs render separate feature modules (today/tasks/goals/habits/more); workspace/Screens.tsx is a compatibility re-export barrel. OpenEditor type is in app/navigationTypes.ts. Shared accessible kit/tokens, delete confirmation, midnight-day subscription and reduced-motion hook live in ui/. No runtime feature circular import through the barrel.
+
+Zustand coordinates the repository through a serial FIFO mutation queue. SQLite has four incremental schema versions; transactions preserve referential integrity. Snapshot contains task/subtask/recurrence/selection, goals/milestones/activity, habits/check-ins, notes, focus sessions and preferences. Pure domain modules handle date grid, streaks, reminder planning, timestamp validation and localized search.
+
+Native OrbiaDocumentsModule uses Android Storage Access Framework with asynchronous IO, size limit, cancellation and safe errors. Backup input is strictly parsed before a destructive restore confirmation. Notifee/WorkManager provides inexact reminders; no Internet/exact alarm/foreground-service permission in release. RenderBoundary retries rendering without resetting storage. No analytics or remote crash reporting.
+
+See DATABASE_SCHEMA.md and TEST_REPORT.md for version/validation details. Release AAB is unsigned until separately approved credentials are supplied. QA is R8 release behavior signed with the public debug key, never a store upload.
+
+## Historical architecture
+
 ﻿# Architecture — current React Native strategy
 
 2026-11-14: Supersedes Flutter, Dart, Riverpod, Drift and ARB-specific choices in historical documents. Preserve original product behavior and Soft Harmony design. No Flutter/Dart installation. Native Android Gradle project; no PWA substitution.

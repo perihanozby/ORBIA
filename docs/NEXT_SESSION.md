@@ -1,3 +1,24 @@
+# Next session — 2026-11-30
+
+Read current TEST_REPORT.md, IMPLEMENTATION_PROGRESS.md, GOOGLE_PLAY_RELEASE.md and original MASTER_DIRECTIVE.md (React Native supersedes Flutter sections). Do not reinstall SDKs or restart from the template.
+
+Publisher asteriagod; personal account; ORBIA support asterigod@gmail.com; app ID com.asteriagod.orbia. Keep private account address/phone out of artifacts. Production-access status/account age not established by account settings supplied by owner.
+
+Current source implements tasks/goals/habits/notes/calendar/focus/insights, item/daily reminders, native SAF backup, SQLite4/backup3, TR/EN, themes, onboarding and error recovery. 31 tests/19 suites pass; typecheck/format pass; lint warnings documented. Two-ABI unsigned AAB and debug-key ARM64 optimized QA APK build and artifact checks pass. Current package installed and opens on Redmi Note9S Android11 after targeted WorkManager/Notifee R8 reflection fixes; do not remove those rules without a successful optimized device regression test. Unique raw/keep_orbia_notifications.xml prevents notification drawable stripping.
+
+Next feasible steps:
+1. Resolve MIUI's USB debugging (Security settings) INJECT_EVENTS restriction with owner at the phone, or perform guided manual QA. Prior permission and install/launch authorization persists; no need to ask again for the same authorized actions. Never bypass Android security controls.
+2. Test actual Android task/subtask/repeat/FocusThree, goal/milestone/history, habit history/streak, note autosave/restart and focus background/process-death flows using clearly identified test records; never delete user data.
+3. Verify native SAF save/open/cancel/invalid/preview/confirmed restore with a safe empty/test workspace, daily/item reminders and permission/battery/reboot behavior, then TalkBack/font scaling/dark mode/large data. Current device is Android11; obtain separate coverage for Android13+ permission, target36 edge-to-edge and 16KB runtime.
+4. Capture and review actual current TR/EN store screenshots. Graphics/listings are prepared locally. Host release/privacy/index.html only with owner-approved destination; no public URL exists yet.
+5. Confirm package/name availability and account production access, complete owner-reviewed Data Safety/content rating/audience/ads declarations and conditional personal-account closed testing. See PERSONAL_ACCOUNT_TEST_PLAN.md.
+6. Prepare secure upload-signing custody, request explicit separate approval before any production key generation, validate signed AAB, retain exact maps/symbols and obtain publication approval. Never upload QA/debug-key APK.
+
+Do not touch LumiBlock/LumuBlock or unrelated apps. No agent uninstall/pm clear/data deletion was performed. Legacy package initially existed but no longer appeared in final device query; no migration was performed and no legacy-data availability claim is safe. See APPLICATION_ID_MIGRATION.md. Latest artifact SHA values: TEST_REPORT.md / release/validation.json. No public Play upload or production signing has occurred.
+
+
+## Historical record (superseded where noted)
+
 ﻿# Next session — current native strategy
 
 Do not install Flutter/Dart. User approved SDK Platform 37, Build Tools 37.0.0, NDK 27.1.12297006, and separately CMake 3.22.1; all four installed from official SDK repositories. Exact platform package identifier is platforms;android-37.0. Existing SDK 35 components preserved. No Android Studio/emulator or production keys created.

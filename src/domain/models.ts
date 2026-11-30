@@ -1,6 +1,9 @@
 import type { LocalDate } from './productivity';
 
 export interface TaskItem {
+  dueTime?: string | null;
+  tags?: string;
+  reminderTime?: string | null;
   recurrence?: import('./recurrence').Recurrence;
   successorOf?: string | null;
   id: string;
@@ -13,6 +16,9 @@ export interface TaskItem {
   createdAt: string;
 }
 export interface Goal {
+  completedAt?: string | null;
+  targetDate?: LocalDate | null;
+  lifeArea?: string;
   id: string;
   title: string;
   description: string;
@@ -26,6 +32,7 @@ export interface Milestone {
   completed: number;
 }
 export interface Habit {
+  reminderTime?: string | null;
   id: string;
   title: string;
   description: string;
@@ -45,6 +52,7 @@ export interface Note {
   updatedAt: string;
 }
 export interface Snapshot {
+  goalActivities: GoalActivity[];
   subtasks: Subtask[];
   focusSessions: FocusSession[];
   tasks: TaskItem[];
@@ -57,6 +65,7 @@ export interface Snapshot {
   preferences: Record<string, string>;
 }
 export const emptySnapshot = (): Snapshot => ({
+  goalActivities: [],
   subtasks: [],
   focusSessions: [],
   tasks: [],
@@ -68,6 +77,25 @@ export const emptySnapshot = (): Snapshot => ({
   selections: [],
   preferences: {},
 });
+export const goalActivityKinds = [
+  'goalCreated',
+  'goalEdited',
+  'goalCompleted',
+  'goalReopened',
+  'goalArchived',
+  'goalRestored',
+  'milestoneCompleted',
+  'milestoneReopened',
+  'linkedTaskCompleted',
+  'linkedTaskReopened',
+] as const;
+export interface GoalActivity {
+  id: string;
+  goalId: string;
+  kind: (typeof goalActivityKinds)[number];
+  subject: string;
+  createdAt: string;
+}
 export interface Subtask {
   id: string;
   taskId: string;

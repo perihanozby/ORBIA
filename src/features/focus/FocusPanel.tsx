@@ -34,13 +34,14 @@ export function FocusPanel() {
     if (!session.current || !clock.current) {
       return;
     }
-    session.current = {
+    const savedSession: FocusSession = {
       ...session.current,
       state,
       verifiedSeconds: Math.floor(clock.current.seconds),
       updatedAt: new Date().toISOString(),
     };
-    await run(r => r.saveFocus(session.current!));
+    session.current = savedSession;
+    await run(r => r.saveFocus(savedSession));
     render(n => n + 1);
   };
   const checkpoint = useRef(save);

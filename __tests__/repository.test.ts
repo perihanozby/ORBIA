@@ -40,9 +40,9 @@ test('schema initializes idempotently and rejects future versions without resett
     await repo.initialize();
     await repo.initialize();
     expect((await repo.snapshot()).tasks).toEqual([]);
-    sqlite.exec('PRAGMA user_version = 4');
+    sqlite.exec('PRAGMA user_version = 5');
     await expect(repo.initialize()).rejects.toThrow('futureDatabase');
-    expect(sqlite.prepare('PRAGMA user_version').get()?.user_version).toBe(4);
+    expect(sqlite.prepare('PRAGMA user_version').get()?.user_version).toBe(5);
   } finally {
     sqlite.close();
   }

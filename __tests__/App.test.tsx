@@ -21,6 +21,14 @@ test('onboarding opens the actual Today dashboard with real empty data', async (
     await ReactTestRenderer.act(async () => {
       tree = ReactTestRenderer.create(<App repository={db.repository} />);
     });
+    for (let step = 0; step < 3; step++) {
+      await ReactTestRenderer.act(async () => {
+        tree!.root
+          .findAllByType(Button)
+          .find(node => node.props.label === 'Next')!
+          .props.onPress();
+      });
+    }
     const button = tree!.root
       .findAllByType(Button)
       .find(node => node.props.label === 'Get started')!;

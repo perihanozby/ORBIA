@@ -1,3 +1,14 @@
+# Current authorized physical-device QA — 2026-11-30
+
+User explicitly authorizes ORBIA installation, launch and device testing; no data deletion or unrelated app changes. Redmi Note9S Android11 is connected. Current optimized QA package com.asteriagod.orbia installs with -r and opens to the Turkish Today UI after WorkManager/Notifee R8 fixes. Basic cold-start/foreground-return verified, no fresh corresponding crash observed. Exact APK identity in TEST_REPORT.md.
+
+Automated taps remain blocked by MIUI INJECT_EVENTS. User requested a retry; retry failed with the same Android SecurityException. Reading the UI and taking a screenshot works, but do not mark navigation/CRUD/native backup/notification delivery as passed just because screens were visible. Owner can enable USB debugging (Security settings) or follow manual scenario checks; do not bypass security. No global settings were changed by the agent.
+
+Inspect current code and use safe explicit test fixtures. Do not erase or restore over existing user data. New app ID has isolated storage. See APPLICATION_ID_MIGRATION.md for legacy package-state caveat. Remaining test matrix: PERSONAL_ACCOUNT_TEST_PLAN.md; include TalkBack, large font, dark mode, low memory, offline and API/16KB runtime coverage. No emulator installed.
+
+
+## Historical record (superseded where noted)
+
 ﻿# Android QA
 
 NOT TESTED. Physical-device installation and launch require explicit user authorization after a reviewable APK exists. No device commands to enumerate, install or launch were executed. No emulator or Android Studio created.

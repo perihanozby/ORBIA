@@ -1,3 +1,22 @@
+# Current acceptance evidence — 2026-11-30
+
+| Area | Evidence | Remaining gate |
+|---|---|---|
+| Today/navigation/Soft Harmony | Functional source; shared semantic light/dark tokens, original assets | Device visual/a11y review across sizes |
+| Tasks/goals/habits | CRUD, metadata, recurrence, milestones/activity, scheduled history/stats/archive | Full physical-device workflow matrix |
+| Persistence/migration | SQLite schema4, queue, transaction/rollback and legacy migration tests | Native device process-death/upgrade QA |
+| Calendar/search/insights | Month grid/week-start, Turkish-aware search, real trends | Device accessibility/large-data validation |
+| Notes/focus | Autosave, monotonic/checkpoint timer and tests | Background/interruption integration coverage |
+| Backup | Format3, legacy1/2, strict validation, native SAF save/open, preview/confirmation | File picker/save/open/restore device QA |
+| Notifications | Opt-in daily/item, inexact scheduling, no exact alarm permission | Delivery/reboot/OEM battery/permission QA |
+| Localization/themes | Typed TR/EN catalogs, theme contrast tests, motion preference | TalkBack/font scaling/dark device review |
+| Android artifacts | AAB + R8 QA builds, bundletool/native alignment/manifest checks | Device startup regression and final signing |
+| Store | Publisher/ID/support confirmed, original graphics, TR/EN listing, policy HTML/Data Safety draft | Public policy URL, screenshots, Console declarations/testing/access/signing |
+
+Not accepted for production publication until the remaining gates are met. See current TEST_REPORT.md; historical results below do not prove current device behavior.
+
+## Historical matrix
+
 ﻿# Acceptance matrix — current implementation increment
 
 PASS refers only to the listed automated evidence. It does not establish visual/device acceptance. No full product feature is production-accepted.

@@ -15,9 +15,17 @@ test('backup roundtrip restores relationships and rejects invalid data without o
       goalId: 'g',
     });
     const backup = makeBackup(await db.repository.snapshot());
-    const legacy=JSON.parse(backup);legacy.version=1;delete legacy.data.focusSessions;delete legacy.data.subtasks;
-    for(const task of legacy.data.tasks){delete task.recurrence;delete task.successorOf;}
-    expect(parseBackup(JSON.stringify(legacy)).data.tasks[0].recurrence).toBe('none');
+    const legacy = JSON.parse(backup);
+    legacy.version = 1;
+    delete legacy.data.focusSessions;
+    delete legacy.data.subtasks;
+    for (const task of legacy.data.tasks) {
+      delete task.recurrence;
+      delete task.successorOf;
+    }
+    expect(parseBackup(JSON.stringify(legacy)).data.tasks[0].recurrence).toBe(
+      'none',
+    );
     await db.repository.deleteGoal('g');
     await db.repository.restoreBackup(backup);
     expect((await db.repository.snapshot()).tasks[0].goalId).toBe('g');

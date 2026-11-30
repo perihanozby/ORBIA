@@ -26,5 +26,5 @@ export function testDatabase(filename = ':memory:') {
       }
     },
   });
-  return { repository, close: () => db.close() };
+  return { repository, raw: db, close: () => db.close() };
 }

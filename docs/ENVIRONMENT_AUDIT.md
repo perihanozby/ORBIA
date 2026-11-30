@@ -1,3 +1,17 @@
+# Current environment — 2026-11-30
+
+React Native CLI 0.88.1, React 19.3.0, TypeScript 6.0.3, Node 22.19.0/npm 10.9.3; Java Temurin 17.0.21; SDK C:\Android\Sdk, Platform 37.0, Build Tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1. Existing components preserved. No Flutter, Dart, Android Studio or emulator installed. Toolchain variables are scoped to the build process and restored; unrelated configuration unchanged.
+
+scripts/build-android.ps1 builds debug, qa or bundle and optionally Android lint. Project-local Gradle cache; SDK auto-install disabled. Bundle defaults arm64-v8a + armeabi-v7a, min API24/target36/compile37. No unrelated software installation.
+
+Official bundletool 1.18.3 is a project-local validation JAR, verified against official release SHA-256 a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29. No system installation. resvg 2.6.2 is development-only local artwork tooling.
+
+Redmi Note 9S serial 9c4341cb connected through authorized ADB, Android11. /data showed 1,147,704 KiB available before installation. ADB requires access to the existing user configuration outside the sandbox; use approved escalated execution. New package installs alongside legacy without clearing either application's storage. See TEST_REPORT.md for actual device results.
+
+Production signing and publication remain separately restricted; no credentials generated and nothing uploaded. Publisher confirmed asteriagod, personal account; production-access status unknown. ORBIA support email asterigod@gmail.com.
+
+## Historical audit
+
 ﻿# Environment audit
 
 Audit date: 2026-11-14 (Europe/Istanbul).

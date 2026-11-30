@@ -1,0 +1,2 @@
+<!-- Unique filename avoids the React Native generated raw/keep.xml override. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_notification" />

@@ -1,4 +1,4 @@
-"""Read-only Android APK checks; no device connection or installation."""
+"""Read-only Android APK/AAB native checks; no device connection or installation."""
 import json
 import struct
 import sys
@@ -9,31 +9,39 @@ def verify(path):
     libraries = []
     with zipfile.ZipFile(path) as apk:
         names = apk.namelist()
-        bundled = 'assets/index.android.bundle' in names
+        prefix = 'base/' if 'BundleConfig.pb' in names else ''
+        bundled = prefix + 'assets/index.android.bundle' in names
         if not bundled:
             failures.append('Missing embedded JavaScript bundle')
         for name in names:
-            if not name.startswith('lib/') or not name.endswith('.so'):
+            if not name.startswith(prefix + 'lib/') or not name.endswith('.so'):
                 continue
             data = apk.read(name)
-            if data[:5] != b'\x7fELF\x02':
+            if len(data) < 64 or data[:4] != b'\x7fELF' or data[4] not in (1,2):
                 failures.append(f'Unsupported ELF class: {name}')
                 continue
             endian = '<' if data[5] == 1 else '>'
-            phoff = struct.unpack_from(endian + 'Q', data, 32)[0]
-            size, count = struct.unpack_from(endian + 'HH', data, 54)
+            is64 = data[4] == 2
+            phoff = struct.unpack_from(endian + ('Q' if is64 else 'I'), data, 32 if is64 else 28)[0]
+            size, count = struct.unpack_from(endian + 'HH', data, 54 if is64 else 42)
+            if size < (56 if is64 else 32) or phoff + size * count > len(data):
+                failures.append(f'Truncated ELF program headers: {name}')
+                continue
             alignments = []
             relro_ends = []
             loads = []
             relros = []
             for index in range(count):
-                fields = struct.unpack_from(endian + 'IIQQQQQQ', data, phoff + index * size)
-                kind, _, _, address, _, _, memory_size, alignment = fields
+                fields = struct.unpack_from(endian + ('IIQQQQQQ' if is64 else 'IIIIIIII'), data, phoff + index * size)
+                if is64:
+                    kind, flags, _, address, _, _, memory_size, alignment = fields
+                else:
+                    kind, _, address, _, _, memory_size, flags, alignment = fields
                 if kind == 1:
-                    loads.append((address, address + memory_size, fields[1]))
+                    loads.append((address, address + memory_size, flags))
                     alignments.append(alignment)
-                    if alignment < 16384:
-                        failures.append(f'LOAD alignment below 16 KB: {name}')
+                    if alignment < (16384 if is64 else 4096):
+                        failures.append(f'Insufficient LOAD alignment: {name}')
                 if kind == 0x6474E552:
                     relro_ends.append(address + memory_size)
                     relros.append((address, address + memory_size))
@@ -42,9 +50,9 @@ def verify(path):
                 # entire remainder of its containing writable LOAD segment.
                 # https://developer.android.com/guide/practices/page-sizes
                 containing = [load for load in loads if load[2] & 2 and load[0] <= start < load[1] and end <= load[1]]
-                if end % 16384 and not any(load[1] == end for load in containing):
+                if is64 and end % 16384 and not any(load[1] == end for load in containing):
                     failures.append(f'RELRO shares a trailing 16 KB page with writable data: {name}')
-            libraries.append({'name': name, 'loadAlignments': alignments, 'relroEnds': relro_ends})
+            libraries.append({'name': name, 'bits': 64 if is64 else 32, 'loadAlignments': alignments, 'relroEnds': relro_ends})
         if not libraries:
             failures.append('No native libraries found')
     result = {'embeddedJavaScript': bundled, 'nativeLibraries': libraries, 'failures': failures}

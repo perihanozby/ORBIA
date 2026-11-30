@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../app/store';
-import { localDate } from '../../domain/productivity';
+import { localDate, validateTitle } from '../../domain/productivity';
+import { validateTime } from '../../domain/time';
+import { requestReminderPermission } from '../../services/reminders';
 import type { Goal, Habit, Note, TaskItem } from '../../domain/models';
 import { Button, Field, Label, styles, useUi } from '../../ui/kit';
 import { useReducedMotion } from '../../ui/useReducedMotion';
@@ -58,6 +60,33 @@ export function Editor({
     request.kind === 'task' ? request.item?.goalId || null : null,
   );
   const [milestones, setMilestones] = useState('');
+  const [dueTime, setDueTime] = useState(
+    request.kind === 'task' ? request.item?.dueTime || '' : '',
+  );
+  const [tags, setTags] = useState(
+    request.kind === 'task' ? request.item?.tags || '' : '',
+  );
+  const [reminderTime, setReminderTime] = useState(
+    request.kind === 'task' || request.kind === 'habit'
+      ? request.item?.reminderTime || ''
+      : '',
+  );
+  const [targetDate, setTargetDate] = useState(
+    request.kind === 'goal' ? request.item?.targetDate || '' : '',
+  );
+  const [lifeArea, setLifeArea] = useState(
+    request.kind === 'goal' ? request.item?.lifeArea || '' : '',
+  );
+  const [editedMilestones, setEditedMilestones] = useState(
+    request.kind === 'goal'
+      ? data.milestones
+          .filter(item => item.goalId === request.item?.id)
+          .map(item => ({ id: item.id, title: item.title }))
+      : [],
+  );
+  const [removedMilestones, setRemovedMilestones] = useState<string[]>([]);
+  const saving = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [weekdays, setWeekdays] = useState(
     request.kind === 'habit' && request.item
       ? request.item.weekdays.split(',').map(Number)
@@ -98,16 +127,57 @@ export function Editor({
       { text: t('discard'), style: 'destructive', onPress: close },
     ]);
   };
-  const save = async () => {
+  const performSave = async () => {
     setError('');
     let dueDate = null;
+    let target: ReturnType<typeof localDate> | null = null;
     try {
+      if (request.kind !== 'note') {
+        validateTitle(title);
+      }
       if (date.trim()) {
         dueDate = localDate(date.trim());
       }
-    } catch {
-      setError(t('invalidDate'));
+      if (targetDate.trim()) {
+        target = localDate(targetDate.trim());
+      }
+      validateTime(dueTime.trim() || null);
+      validateTime(reminderTime.trim() || null);
+      if (request.kind === 'task' && reminderTime.trim() && !dueDate) {
+        throw new Error('invalidReminderDate');
+      }
+    } catch (validationError) {
+      const key =
+        validationError instanceof Error
+          ? validationError.message
+          : 'invalidDate';
+      setError(
+        t(
+          key === 'titleRequired'
+            ? 'titleRequired'
+            : key === 'titleTooLong'
+            ? 'titleTooLong'
+            : key === 'invalidTime'
+            ? 'invalidTime'
+            : key === 'invalidReminderDate'
+            ? 'invalidReminderDate'
+            : 'invalidDate',
+        ),
+      );
       return;
+    }
+    if (
+      (request.kind === 'task' || request.kind === 'habit') &&
+      reminderTime.trim()
+    ) {
+      try {
+        if (!(await requestReminderPermission())) {
+          Alert.alert(t('error'), t('permissionDenied'));
+        }
+      } catch {
+        setError(t('notificationError'));
+        return;
+      }
     }
     const ok = await run(repo => {
       if (request.kind === 'task') {
@@ -120,6 +190,9 @@ export function Editor({
             priority,
             goalId,
             recurrence,
+            dueTime: dueTime.trim() || null,
+            tags,
+            reminderTime: reminderTime.trim() || null,
           },
           subtasks
             .split('\n')
@@ -136,6 +209,7 @@ export function Editor({
             .split('\n')
             .map(s => s.trim())
             .filter(Boolean),
+          { targetDate: target, lifeArea, editedMilestones, removedMilestones },
         );
       }
       if (request.kind === 'habit') {
@@ -144,12 +218,26 @@ export function Editor({
           title,
           description,
           weekdays,
+          reminderTime.trim() || null,
         );
       }
       return repo.saveNote(noteId.current, title, description);
     });
     if (ok) {
       close();
+    }
+  };
+  const save = async () => {
+    if (saving.current) {
+      return;
+    }
+    saving.current = true;
+    setSubmitting(true);
+    try {
+      await performSave();
+    } finally {
+      saving.current = false;
+      setSubmitting(false);
     }
   };
   const heading =
@@ -219,6 +307,26 @@ export function Editor({
                 maxLength={10}
               />
               <Label bold>{t('repeatRule')}</Label>
+              <Field
+                label={t('dueTime')}
+                value={dueTime}
+                onChangeText={edit(setDueTime)}
+                maxLength={5}
+                keyboardType="numbers-and-punctuation"
+              />
+              <Field
+                label={t('tags')}
+                value={tags}
+                onChangeText={edit(setTags)}
+                maxLength={500}
+              />
+              <Field
+                label={t('itemReminderTime')}
+                value={reminderTime}
+                onChangeText={edit(setReminderTime)}
+                maxLength={5}
+                keyboardType="numbers-and-punctuation"
+              />
               <View style={styles.row}>
                 {(['none', 'daily', 'weekly', 'monthly'] as const).map(rule => (
                   <Button
@@ -292,16 +400,66 @@ export function Editor({
             </>
           )}
           {request.kind === 'goal' && (
-            <Field
-              label={t('milestones')}
-              value={milestones}
-              onChangeText={edit(setMilestones)}
-              multiline
-            />
+            <>
+              <Field
+                label={t('milestones')}
+                value={milestones}
+                onChangeText={edit(setMilestones)}
+                multiline
+              />
+              <Field
+                label={t('targetDate')}
+                value={targetDate}
+                onChangeText={edit(setTargetDate)}
+                maxLength={10}
+              />
+              <Field
+                label={t('lifeArea')}
+                value={lifeArea}
+                onChangeText={edit(setLifeArea)}
+                maxLength={100}
+              />
+              {editedMilestones.map(item => (
+                <View key={item.id} style={styles.section}>
+                  <Field
+                    label={t('milestoneTitle')}
+                    value={item.title}
+                    onChangeText={value => {
+                      setDirty(true);
+                      setEditedMilestones(items =>
+                        items.map(current =>
+                          current.id === item.id
+                            ? { ...current, title: value }
+                            : current,
+                        ),
+                      );
+                    }}
+                  />
+                  <Button
+                    secondary
+                    label={t('delete')}
+                    onPress={() => {
+                      setDirty(true);
+                      setRemovedMilestones(ids => [...ids, item.id]);
+                      setEditedMilestones(items =>
+                        items.filter(current => current.id !== item.id),
+                      );
+                    }}
+                  />
+                </View>
+              ))}
+            </>
           )}
           {request.kind === 'habit' && (
             <>
               <Label bold>{t('schedule')}</Label>
+              <Field
+                label={t('itemReminderTime')}
+                value={reminderTime}
+                onChangeText={edit(setReminderTime)}
+                maxLength={5}
+                keyboardType="numbers-and-punctuation"
+              />
               <View style={styles.row}>
                 {days.map((key, index) => (
                   <Button
@@ -324,7 +482,11 @@ export function Editor({
           )}
           {error ? <Label>{error}</Label> : null}
           {autosaved && <Label muted>{t('noteSaved')}</Label>}
-          <Button label={t('save')} onPress={save} disabled={busy} />
+          <Button
+            label={t('save')}
+            onPress={save}
+            disabled={busy || submitting}
+          />
         </ScrollView>
       </SafeAreaView>
     </Modal>

@@ -35,7 +35,7 @@ test('version 1 through 3 migrations preserve existing tasks', async () => {
     });
     await repo.initialize();
     expect((await repo.snapshot()).tasks[0].title).toBe('Keep me');
-    expect(sqlite.prepare('PRAGMA user_version').get()?.user_version).toBe(3);
+    expect(sqlite.prepare('PRAGMA user_version').get()?.user_version).toBe(4);
     expect((await repo.snapshot()).focusSessions).toEqual([]);
   } finally {
     sqlite.close();

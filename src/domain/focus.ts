@@ -8,7 +8,10 @@ export class FocusClock {
     verifiedSeconds = 0,
   ) {
     if (
-      !Number.isFinite(durationSeconds) ||
+      !Number.isInteger(durationSeconds) ||
+      !Number.isInteger(verifiedSeconds) ||
+      verifiedSeconds < 0 ||
+      verifiedSeconds > durationSeconds ||
       durationSeconds < 60 ||
       durationSeconds > 14400
     ) {

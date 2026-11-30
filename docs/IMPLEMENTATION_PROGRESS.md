@@ -1,3 +1,24 @@
+# Current implementation checkpoint — 2026-11-30
+
+React Native/TypeScript Android application, not Flutter/PWA. Publisher asteriagod, requested application ID com.asteriagod.orbia, version 1.0.0/code 2. This is a separate Android identity from com.orbia.productivity; see APPLICATION_ID_MIGRATION.md for final observed package state. Support: asterigod@gmail.com.
+
+Implemented since the historical checkpoint below:
+- FIFO write queue (no silently discarded concurrent edits), error boundary, shared midnight/foreground calendar refresh and reduced-motion preference.
+- Four-step localized onboarding, five functional navigation tabs and modular feature files.
+- Task times/tags, priority filters and date/title/priority sorting, localized search, idempotent completion, existing recurrence/subtasks/Focus Three.
+- Goal life areas/target dates, completion/reopen/archive, milestone edit/removal, persisted timestamped activity history and lazy history dialog.
+- Habit archive, full monthly check-in history with scheduled-day skip/undo, streak and adherence calculations.
+- True weekday month grid, selected week-start preference, leap years and accessible date labels.
+- Actual seven-day insights and goal/focus summaries, Turkish-aware normalized global search and empty feedback.
+- Optional task/habit local notifications via inexact WorkManager; per-item permission handling, rescheduling and nearest-49 limit warning (daily reminder uses remaining slot). Delivery/reboot still requires device verification.
+- Native Android document picker save/open for JSON backup, preview plus explicit restore confirmation; no broad storage access. Schema 4 / backup format 3; legacy backup 1/2 accepted and migration preserves data. Explicit typed-and-confirmed local deletion.
+- Original store icon and TR/EN feature graphics, legacy launcher fallbacks, local privacy policy and store listing drafts. No hosted policy yet.
+- R8/resource shrinking, release manifest without INTERNET, explicit automatic-backup/device-transfer exclusions, unsigned two-ABI AAB build and debug-key QA variant. No production signing credentials generated.
+
+Automated verification: 31 tests / 19 suites, TypeScript, formatting and ESLint error check passed. Android lint passed with warnings. npm audit: zero vulnerabilities. See TEST_REPORT.md for final artifact/device results and limitations; a passing build is not a production-readiness claim.
+
+## Historical checkpoints (older assertions below may be superseded)
+
 ﻿# Implementation progress — current checkpoint
 
 2026-11-14. React Native replaces the original Flutter stack; original master directive preserved. Flutter/Dart installation cancelled.

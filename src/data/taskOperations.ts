@@ -2,6 +2,8 @@ import type { Database } from './repository';
 import type { TaskItem } from '../domain/models';
 import { localDate, validateTitle } from '../domain/productivity';
 import { nextOccurrence } from '../domain/recurrence';
+import { validateTime } from '../domain/time';
+import { recordGoalActivity } from './activity';
 let counter = 0;
 const newId = () =>
   `task-${Date.now()}-${++counter}-${Math.random().toString(36).slice(2)}`;
@@ -26,9 +28,22 @@ export async function writeTask(
   }
   const titles = subtasks?.map(validateTitle);
   const key = input.id || newId();
+  const dueTime = validateTime(input.dueTime),
+    reminderTime = validateTime(input.reminderTime);
+  if (reminderTime && !input.dueDate) {
+    throw new Error('invalidReminderDate');
+  }
+  const tags = (input.tags || '')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean)
+    .join(', ');
+  if (tags.length > 500) {
+    throw new Error('titleTooLong');
+  }
   await db.transaction(async tx => {
     await tx.execute(
-      'INSERT INTO tasks(id,title,description,dueDate,priority,goalId,createdAt,recurrence) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,dueDate=excluded.dueDate,priority=excluded.priority,goalId=excluded.goalId,recurrence=excluded.recurrence',
+      'INSERT INTO tasks(id,title,description,dueDate,priority,goalId,createdAt,recurrence,dueTime,tags,reminderTime) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,dueDate=excluded.dueDate,priority=excluded.priority,goalId=excluded.goalId,recurrence=excluded.recurrence,dueTime=excluded.dueTime,tags=excluded.tags,reminderTime=excluded.reminderTime',
       [
         key,
         title,
@@ -38,6 +53,9 @@ export async function writeTask(
         input.goalId,
         new Date().toISOString(),
         rule,
+        dueTime,
+        tags,
+        reminderTime,
       ],
     );
     if (titles) {
@@ -84,10 +102,21 @@ export async function setTaskCompletion(
     if (!row) {
       return;
     }
+    if (Boolean(row.completedAt) === completed) {
+      return;
+    }
     await tx.execute('UPDATE tasks SET completedAt=? WHERE id=?', [
       completed ? new Date().toISOString() : null,
       taskId,
     ]);
+    if (row.goalId) {
+      await recordGoalActivity(
+        tx,
+        row.goalId,
+        completed ? 'linkedTaskCompleted' : 'linkedTaskReopened',
+        row.title,
+      );
+    }
     if (
       !completed ||
       row.completedAt ||
@@ -105,7 +134,7 @@ export async function setTaskCompletion(
     }
     const key = newId();
     await tx.execute(
-      'INSERT INTO tasks(id,title,description,dueDate,priority,goalId,createdAt,recurrence,successorOf) VALUES(?,?,?,?,?,?,?,?,?)',
+      'INSERT INTO tasks(id,title,description,dueDate,priority,goalId,createdAt,recurrence,successorOf,dueTime,tags,reminderTime) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
       [
         key,
         row.title,
@@ -116,6 +145,9 @@ export async function setTaskCompletion(
         new Date().toISOString(),
         row.recurrence,
         taskId,
+        row.dueTime || null,
+        row.tags || '',
+        row.reminderTime || null,
       ],
     );
     const subtasks = await tx.execute(

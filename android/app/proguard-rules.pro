@@ -8,3 +8,13 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+-keep class com.orbia.OrbiaDocumentsModule { *; }
+-keep class com.orbia.OrbiaDocumentsPackage { *; }
+
+# Notifee's transitive WorkManager/Room database is instantiated reflectively.
+# Physical-device R8 QA failed in WorkManagerInitializer without this targeted
+# pair. Keep the generated implementation and its reflection-visible base name.
+-keep class androidx.work.impl.WorkDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class app.notifee.core.database.NotifeeCoreDatabase { *; }
+-keep class app.notifee.core.database.NotifeeCoreDatabase_Impl { *; }

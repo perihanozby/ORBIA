@@ -11,6 +11,8 @@ import {
 } from '../domain/productivity';
 import { parseBackup } from './backup';
 import { writeTask, setTaskCompletion } from './taskOperations';
+import { validateTime } from '../domain/time';
+import { recordGoalActivity } from './activity';
 
 export type Value = string | number | null;
 export interface SqlExecutor {
@@ -40,6 +42,25 @@ function id() {
 }
 export class Repository {
   constructor(private db: Database) {}
+  async clearAll() {
+    await this.db.transaction(async tx => {
+      for (const table of [
+        'goalActivities',
+        'focusSessions',
+        'selections',
+        'subtasks',
+        'milestones',
+        'tasks',
+        'occurrences',
+        'habits',
+        'goals',
+        'notes',
+        'preferences',
+      ]) {
+        await tx.execute(`DELETE FROM ${table}`);
+      }
+    });
+  }
   async subtask(subtaskId: string, completed: boolean) {
     await this.db.execute('UPDATE subtasks SET completed=? WHERE id=?', [
       completed ? 1 : 0,
@@ -64,6 +85,7 @@ export class Repository {
     await this.db.transaction(async tx => {
       await tx.execute('PRAGMA defer_foreign_keys = ON');
       for (const table of [
+        'goalActivities',
         'focusSessions',
         'selections',
         'occurrences',
@@ -77,6 +99,7 @@ export class Repository {
         await tx.execute(`DELETE FROM ${table}`);
       }
       const columns: Record<string, string[]> = {
+        goalActivities: ['id', 'goalId', 'kind', 'subject', 'createdAt'],
         subtasks: ['id', 'taskId', 'title', 'completed', 'position'],
         focusSessions: [
           'id',
@@ -86,7 +109,16 @@ export class Repository {
           'createdAt',
           'updatedAt',
         ],
-        goals: ['id', 'title', 'description', 'archived', 'createdAt'],
+        goals: [
+          'id',
+          'title',
+          'description',
+          'archived',
+          'createdAt',
+          'targetDate',
+          'lifeArea',
+          'completedAt',
+        ],
         milestones: ['id', 'goalId', 'title', 'completed'],
         tasks: [
           'id',
@@ -99,6 +131,9 @@ export class Repository {
           'createdAt',
           'recurrence',
           'successorOf',
+          'dueTime',
+          'tags',
+          'reminderTime',
         ],
         habits: [
           'id',
@@ -107,11 +142,13 @@ export class Repository {
           'weekdays',
           'archived',
           'createdAt',
+          'reminderTime',
         ],
         occurrences: ['habitId', 'date', 'state'],
         notes: ['id', 'title', 'body', 'updatedAt'],
       };
       for (const table of [
+        'goalActivities',
         'focusSessions',
         'goals',
         'milestones',
@@ -156,7 +193,7 @@ export class Repository {
     await this.db.transaction(async tx => {
       const rows = await tx.execute('PRAGMA user_version');
       const version = Number(rows[0]?.user_version ?? 0);
-      if (version > 3) {
+      if (version > 4) {
         throw new Error('futureDatabase');
       }
       if (version === 0) {
@@ -188,6 +225,29 @@ export class Repository {
         );
         await tx.execute('PRAGMA user_version = 3');
       }
+      if (version < 4) {
+        await tx.execute('ALTER TABLE tasks ADD COLUMN dueTime TEXT');
+        await tx.execute(
+          "ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
+        );
+        await tx.execute('ALTER TABLE tasks ADD COLUMN reminderTime TEXT');
+        await tx.execute('ALTER TABLE habits ADD COLUMN reminderTime TEXT');
+        await tx.execute('ALTER TABLE goals ADD COLUMN targetDate TEXT');
+        await tx.execute('ALTER TABLE goals ADD COLUMN completedAt TEXT');
+        await tx.execute(
+          "ALTER TABLE goals ADD COLUMN lifeArea TEXT NOT NULL DEFAULT ''",
+        );
+        await tx.execute(
+          'CREATE TABLE goalActivities(id TEXT PRIMARY KEY NOT NULL,goalId TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,kind TEXT NOT NULL,subject TEXT NOT NULL,createdAt TEXT NOT NULL)',
+        );
+        await tx.execute(
+          'CREATE INDEX goal_activity_date ON goalActivities(goalId,createdAt)',
+        );
+        await tx.execute(
+          "INSERT INTO goalActivities(id,goalId,kind,subject,createdAt) SELECT lower(hex(randomblob(16))),id,'goalCreated',title,createdAt FROM goals",
+        );
+        await tx.execute('PRAGMA user_version = 4');
+      }
     });
   }
   async snapshot(): Promise<Snapshot> {
@@ -195,6 +255,7 @@ export class Repository {
       const result = emptySnapshot();
       for (const table of [
         'subtasks',
+        'goalActivities',
         'focusSessions',
         'tasks',
         'goals',
@@ -265,15 +326,57 @@ export class Repository {
     title: string,
     description: string,
     milestones: string[],
+    options: {
+      targetDate?: LocalDate | null;
+      lifeArea?: string;
+      editedMilestones?: { id: string; title: string }[];
+      removedMilestones?: string[];
+    } = {},
   ) {
     const key = goalId || id();
     validateTitle(title);
     const titles = milestones.map(validateTitle);
+    const targetDate = options.targetDate || null;
+    if (targetDate) {
+      localDate(targetDate);
+    }
+    const lifeArea = (options.lifeArea || '').trim();
+    if (lifeArea.length > 100) {
+      throw new Error('titleTooLong');
+    }
     await this.db.transaction(async tx => {
+      const existing = await tx.execute('SELECT id FROM goals WHERE id=?', [
+        key,
+      ]);
       await tx.execute(
-        'INSERT INTO goals(id,title,description,createdAt) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description',
-        [key, title.trim(), description, new Date().toISOString()],
+        'INSERT INTO goals(id,title,description,createdAt,targetDate,lifeArea) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,targetDate=excluded.targetDate,lifeArea=excluded.lifeArea',
+        [
+          key,
+          title.trim(),
+          description,
+          new Date().toISOString(),
+          targetDate,
+          lifeArea,
+        ],
       );
+      await recordGoalActivity(
+        tx,
+        key,
+        existing.length ? 'goalEdited' : 'goalCreated',
+        title.trim(),
+      );
+      for (const milestone of options.editedMilestones || []) {
+        await tx.execute(
+          'UPDATE milestones SET title=? WHERE id=? AND goalId=?',
+          [validateTitle(milestone.title), milestone.id, key],
+        );
+      }
+      for (const milestoneId of options.removedMilestones || []) {
+        await tx.execute('DELETE FROM milestones WHERE id=? AND goalId=?', [
+          milestoneId,
+          key,
+        ]);
+      }
       for (const item of titles) {
         await tx.execute(
           'INSERT INTO milestones(id,goalId,title) VALUES(?,?,?)',
@@ -283,27 +386,84 @@ export class Repository {
     });
   }
   async milestone(milestoneId: string, completed: boolean) {
-    await this.db.execute('UPDATE milestones SET completed=? WHERE id=?', [
-      completed ? 1 : 0,
-      milestoneId,
-    ]);
+    await this.db.transaction(async tx => {
+      const item = (
+        await tx.execute(
+          'SELECT goalId,title,completed FROM milestones WHERE id=?',
+          [milestoneId],
+        )
+      )[0];
+      if (!item || !!item.completed === completed) {
+        return;
+      }
+      await tx.execute('UPDATE milestones SET completed=? WHERE id=?', [
+        completed ? 1 : 0,
+        milestoneId,
+      ]);
+      await recordGoalActivity(
+        tx,
+        String(item.goalId),
+        completed ? 'milestoneCompleted' : 'milestoneReopened',
+        String(item.title),
+      );
+    });
   }
   async deleteGoal(goalId: string) {
     await this.db.execute('DELETE FROM goals WHERE id=?', [goalId]);
   }
+  async completeGoal(goalId: string, completed: boolean) {
+    await this.db.transaction(async tx => {
+      const goal = (
+        await tx.execute('SELECT title,completedAt FROM goals WHERE id=?', [
+          goalId,
+        ])
+      )[0];
+      if (!goal || !!goal.completedAt === completed) {
+        return;
+      }
+      await tx.execute('UPDATE goals SET completedAt=? WHERE id=?', [
+        completed ? new Date().toISOString() : null,
+        goalId,
+      ]);
+      await recordGoalActivity(
+        tx,
+        goalId,
+        completed ? 'goalCompleted' : 'goalReopened',
+        String(goal.title),
+      );
+    });
+  }
   async archiveGoal(goalId: string, archived: boolean) {
-    await this.db.execute('UPDATE goals SET archived=? WHERE id=?', [
-      archived ? 1 : 0,
-      goalId,
-    ]);
+    await this.db.transaction(async tx => {
+      const goal = (
+        await tx.execute('SELECT title,archived FROM goals WHERE id=?', [
+          goalId,
+        ])
+      )[0];
+      if (!goal || !!goal.archived === archived) {
+        return;
+      }
+      await tx.execute('UPDATE goals SET archived=? WHERE id=?', [
+        archived ? 1 : 0,
+        goalId,
+      ]);
+      await recordGoalActivity(
+        tx,
+        goalId,
+        archived ? 'goalArchived' : 'goalRestored',
+        String(goal.title),
+      );
+    });
   }
   async saveHabit(
     habitId: string | null,
     title: string,
     description: string,
     weekdays: number[],
+    reminderTime: string | null = null,
   ) {
     validateTitle(title);
+    validateTime(reminderTime);
     if (
       !weekdays.length ||
       weekdays.some(n => !Number.isInteger(n) || n < 0 || n > 6)
@@ -311,13 +471,14 @@ export class Repository {
       throw new Error('invalidSchedule');
     }
     await this.db.execute(
-      'INSERT INTO habits(id,title,description,weekdays,createdAt) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,weekdays=excluded.weekdays',
+      'INSERT INTO habits(id,title,description,weekdays,createdAt,reminderTime) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,weekdays=excluded.weekdays,reminderTime=excluded.reminderTime',
       [
         habitId || id(),
         title.trim(),
         description,
         [...new Set(weekdays)].sort().join(','),
         new Date().toISOString(),
+        reminderTime,
       ],
     );
   }
@@ -341,6 +502,12 @@ export class Repository {
   }
   async deleteHabit(habitId: string) {
     await this.db.execute('DELETE FROM habits WHERE id=?', [habitId]);
+  }
+  async archiveHabit(habitId: string, archived: boolean) {
+    await this.db.execute('UPDATE habits SET archived=? WHERE id=?', [
+      archived ? 1 : 0,
+      habitId,
+    ]);
   }
   async saveNote(
     noteId: string | null,

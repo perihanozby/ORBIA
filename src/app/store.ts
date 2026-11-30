@@ -12,6 +12,10 @@ interface AppState {
     operation: (repository: Repository) => Promise<unknown>,
   ) => Promise<boolean>;
 }
+// Serialize every write, including lifecycle checkpoints and autosaves. A busy
+// indicator must never silently discard a user action.
+let writeTail: Promise<unknown> = Promise.resolve();
+let pendingWrites = 0;
 export const useApp = create<AppState>((set, get) => ({
   data: emptySnapshot(),
   ready: false,
@@ -30,21 +34,36 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
   async run(operation) {
-    const { repository, busy } = get();
-    if (!repository || busy) {
+    const { repository } = get();
+    if (!repository) {
       return false;
     }
-    set({ busy: true, error: null });
-    try {
-      await operation(repository);
-      set({ data: await repository.snapshot() });
-      return true;
-    } catch (error) {
-      const key = error instanceof Error ? error.message : 'storageError';
-      set({ error: key });
-      return false;
-    } finally {
-      set({ busy: false });
-    }
+    pendingWrites++;
+    set({ busy: true });
+    const job = writeTail.then(async () => {
+      if (get().repository === repository) {
+        set({ error: null });
+      }
+      try {
+        await operation(repository);
+        const data = await repository.snapshot();
+        if (get().repository === repository) {
+          set({ data });
+        }
+        return true;
+      } catch (error) {
+        if (get().repository === repository) {
+          set({
+            error: error instanceof Error ? error.message : 'storageError',
+          });
+        }
+        return false;
+      } finally {
+        pendingWrites--;
+        set({ busy: pendingWrites > 0 });
+      }
+    });
+    writeTail = job;
+    return job;
   },
 }));

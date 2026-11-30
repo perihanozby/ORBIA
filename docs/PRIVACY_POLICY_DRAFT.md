@@ -1,3 +1,11 @@
+# Current privacy policy — 2026-11-30
+
+Publication source is prepared for owner review at ../release/privacy/index.html (English/Turkish). Publisher asteriagod, app com.asteriagod.orbia, support asterigod@gmail.com. It is a local artifact, not yet a public URL. Owner must approve hosting/content before publication; no hosted policy has been claimed.
+
+Current policy covers private SQLite, no app-level encryption, no accounts/ads/analytics/remote crash reporting, optional local notifications, user-directed document-provider/share transfers, unencrypted JSON exports, explicit local deletion and external-copy retention, support correspondence and Android automatic-backup/device-transfer exclusions. In-app privacy/support is available under More → About. See DATA_SAFETY_DRAFT.md for owner certification requirements.
+
+## Historical draft (superseded by HTML source above)
+
 ﻿# Privacy policy preparation — factual draft
 
 Not a published policy. Publisher identity, contact details and public policy URL have not been supplied. Final wording and dependency/permission review must precede Play submission.

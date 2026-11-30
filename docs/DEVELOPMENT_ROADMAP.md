@@ -1,3 +1,9 @@
+# Roadmap update — 2026-11-30
+
+Core functional increments are implemented: metadata/search/sort, goal history, habits/history/stats, real calendar, file backup, reminders, onboarding and error recovery. Next phase is release hardening: repair any R8 startup failures, execute physical-device workflow/lifecycle/accessibility/notification/file tests, capture reviewed TR/EN screenshots, validate large datasets and Android13+/15+/16KB runtime behavior, then complete public policy hosting, owner-reviewed declarations, signed testing track and account-dependent production access. No automatic publication or production key generation.
+
+## Historical roadmap
+
 ﻿# Development roadmap — native Android
 
 Historical master directive retains all product and quality requirements; React Native replaces Flutter-specific implementation instructions.

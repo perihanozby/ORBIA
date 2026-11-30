@@ -3,12 +3,48 @@ import { Alert, Share } from 'react-native';
 import { useApp } from '../../app/store';
 import { makeBackup, parseBackup, type Backup } from '../../data/backup';
 import { Button, Card, Field, Label, useUi } from '../../ui/kit';
+import { saveBackupFile, openBackupFile } from '../../services/documents';
 export function BackupPanel() {
   const { t } = useUi();
   const { data, run, busy } = useApp();
   const [input, setInput] = useState('');
   const [preview, setPreview] = useState<Backup | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [showPaste, setShowPaste] = useState(false);
+  const saveFile = async () => {
+    setDocumentBusy(true);
+    try {
+      if (await saveBackupFile(makeBackup(data))) {
+        Alert.alert(t('backup'), t('backupSaved'));
+      }
+    } catch {
+      Alert.alert(t('error'), t('documentError'));
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+  const openFile = async () => {
+    setDocumentBusy(true);
+    try {
+      const content = await openBackupFile();
+      if (content !== null) {
+        setShowPaste(false);
+        setInput(content);
+        try {
+          setPreview(parseBackup(content));
+          setInvalid(false);
+        } catch {
+          setPreview(null);
+          setInvalid(true);
+        }
+      }
+    } catch {
+      Alert.alert(t('error'), t('documentError'));
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
   const validate = () => {
     try {
       setPreview(parseBackup(input));
@@ -36,6 +72,17 @@ export function BackupPanel() {
     <>
       <Label muted>{t('backupInfo')}</Label>
       <Button
+        label={t('saveBackupFile')}
+        disabled={busy || documentBusy}
+        onPress={saveFile}
+      />
+      <Button
+        secondary
+        label={t('openBackupFile')}
+        disabled={busy || documentBusy}
+        onPress={openFile}
+      />
+      <Button
         label={t('exportData')}
         onPress={() => {
           Share.share({ message: makeBackup(data), title: 'ORBIA' }).catch(() =>
@@ -43,23 +90,37 @@ export function BackupPanel() {
           );
         }}
       />
-      <Field
-        label={t('importData')}
-        value={input}
-        onChangeText={value => {
-          setInput(value);
+      <Button
+        secondary
+        label={t('pasteBackup')}
+        onPress={() => {
+          setShowPaste(value => !value);
+          setInput('');
           setPreview(null);
           setInvalid(false);
         }}
-        multiline
-        maxLength={10000000}
       />
-      <Button
-        secondary
-        label={t('previewRestore')}
-        onPress={validate}
-        disabled={!input.trim() || busy}
-      />
+      {showPaste && (
+        <Field
+          label={t('importData')}
+          value={input}
+          onChangeText={value => {
+            setInput(value);
+            setPreview(null);
+            setInvalid(false);
+          }}
+          multiline
+          maxLength={250000}
+        />
+      )}
+      {showPaste && (
+        <Button
+          secondary
+          label={t('previewRestore')}
+          onPress={validate}
+          disabled={!input.trim() || busy}
+        />
+      )}
       {invalid && <Label>{t('invalidBackup')}</Label>}
       {preview && (
         <Card>
