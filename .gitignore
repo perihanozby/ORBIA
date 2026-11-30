@@ -32,6 +32,11 @@ local.properties
 *.hprof
 .cxx/
 *.keystore
+*.jks
+*.p12
+*.pfx
+*.dpapi
+/release/artifacts/
 !debug.keystore
 .kotlin/
 

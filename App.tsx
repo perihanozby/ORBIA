@@ -1,14 +1,19 @@
-import { Onboarding } from './src/features/onboarding/Onboarding';
-import { RenderBoundary } from './src/ui/RenderBoundary';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, StatusBar, useColorScheme, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import {
-  NavigationContainer,
-  DefaultTheme,
-  DarkTheme,
-} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  AppState,
+  StatusBar,
+  StyleSheet,
+  useColorScheme,
+  View,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from './src/app/store';
 import {
   en,
@@ -18,21 +23,23 @@ import {
 } from './src/app/strings';
 import { openRepository } from './src/data/nativeDatabase';
 import type { Repository } from './src/data/repository';
-import { light, dark } from './src/theme/tokens';
-import { Icon } from './src/ui/Icon';
-import { Button, Empty, UiContext } from './src/ui/kit';
+import { Editor, type EditRequest } from './src/features/editor/Editor';
+import { Onboarding } from './src/features/onboarding/Onboarding';
 import {
-  TodayScreen,
-  TasksScreen,
   GoalsScreen,
   HabitsScreen,
   MoreScreen,
+  TasksScreen,
+  TodayScreen,
 } from './src/features/workspace/Screens';
-import { Editor, type EditRequest } from './src/features/editor/Editor';
 import {
   reconcileReminders,
   syncItemReminders,
 } from './src/services/reminders';
+import { dark, light } from './src/theme/tokens';
+import { Icon } from './src/ui/Icon';
+import { Button, Empty, UiContext } from './src/ui/kit';
+import { RenderBoundary } from './src/ui/RenderBoundary';
 const Tabs = createBottomTabNavigator();
 const makeTabIcon = (name: 'today' | 'tasks' | 'goals' | 'habits' | 'more') =>
   function TabIcon({ color }: { color: string }) {
@@ -157,11 +164,14 @@ export default function App({ repository }: { repository?: Repository }) {
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <SafeAreaView
           edges={['top', 'left', 'right']}
-          style={{ flex: 1, backgroundColor: colors.background }}
+          style={[
+            layoutStyles.safeAreaViewFlex,
+            { backgroundColor: colors.background },
+          ]}
         >
           <RenderBoundary language={language}>
             {!ready ? (
-              <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+              <View style={layoutStyles.viewFlex}>
                 <Empty
                   title={t(initialError || error ? 'loadError' : 'loading')}
                   body={
@@ -234,3 +244,8 @@ export default function App({ repository }: { repository?: Repository }) {
     </UiContext.Provider>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  safeAreaViewFlex: { flex: 1 },
+  viewFlex: { flex: 1, justifyContent: 'center', padding: 24 },
+});

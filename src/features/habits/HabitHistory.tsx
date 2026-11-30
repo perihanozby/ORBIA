@@ -1,10 +1,9 @@
-import React from 'react';
-import { Modal, ScrollView } from 'react-native';
+import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Habit } from '../../domain/models';
-import { CalendarPanel } from '../calendar/CalendarPanel';
 import { Button, Label, styles, useUi } from '../../ui/kit';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { CalendarPanel } from '../calendar/CalendarPanel';
 export function HabitHistory({
   habit,
   close,
@@ -20,7 +19,12 @@ export function HabitHistory({
       animationType={reduced ? 'none' : 'slide'}
       onRequestClose={close}
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+      <SafeAreaView
+        style={[
+          layoutStyles.safeAreaViewFlex,
+          { backgroundColor: c.background },
+        ]}
+      >
         <ScrollView contentContainerStyle={styles.page}>
           <Label size={26} bold>
             {habit.title}
@@ -32,3 +36,7 @@ export function HabitHistory({
     </Modal>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  safeAreaViewFlex: { flex: 1 },
+});

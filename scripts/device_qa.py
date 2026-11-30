@@ -4,6 +4,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 import re
+sys.stdout.reconfigure(encoding='utf-8')
 
 ADB = r'C:\Android\Sdk\platform-tools\adb.exe'
 SERIAL = '9c4341cb'

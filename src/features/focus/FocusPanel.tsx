@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
+import { useApp } from '../../app/store';
 import { FocusClock } from '../../domain/focus';
 import type { FocusSession } from '../../domain/models';
-import { useApp } from '../../app/store';
 import {
   Button,
   Card,
@@ -19,15 +19,14 @@ export function FocusPanel() {
     s => s.state === 'running' || s.state === 'paused',
   );
   const session = useRef<FocusSession | null>(recovered || null);
-  const clock = useRef<FocusClock | null>(
-    recovered
-      ? new FocusClock(
-          recovered.durationSeconds,
-          () => performance.now(),
-          recovered.verifiedSeconds,
-        )
-      : null,
-  );
+  const clock = useRef<FocusClock | null>(null);
+  if (!clock.current && session.current) {
+    clock.current = new FocusClock(
+      session.current.durationSeconds,
+      () => performance.now(),
+      session.current.verifiedSeconds,
+    );
+  }
   const [minutes, setMinutes] = useState('25');
   const [, render] = useState(0);
   const save = async (state: FocusSession['state']) => {
@@ -49,6 +48,9 @@ export function FocusPanel() {
   useEffect(() => {
     let ticks = 0;
     const timer = setInterval(() => {
+      if (clock.current?.state !== 'running') {
+        return;
+      }
       render(n => n + 1);
       ticks++;
       if (clock.current?.state === 'running' && ticks % 10 === 0) {
@@ -125,7 +127,10 @@ export function FocusPanel() {
         <Label
           size={48}
           bold
-          style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}
+          style={[
+            layoutStyles.labelTextAlign,
+            { fontVariant: ['tabular-nums'] },
+          ]}
         >
           {String(Math.floor(remaining / 60)).padStart(2, '0')}:
           {String(remaining % 60).padStart(2, '0')}
@@ -199,3 +204,7 @@ export function FocusPanel() {
     </>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  labelTextAlign: { textAlign: 'center' },
+});

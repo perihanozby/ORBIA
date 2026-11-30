@@ -14,16 +14,16 @@ class OrbiaDocumentsModule(private val context: ReactApplicationContext) : React
   private val executor = Executors.newSingleThreadExecutor()
   @Volatile private var pending: Promise? = null
   @Volatile private var exportText: String? = null
-  private val requestCode = 4701
+  private val documentRequestCode = 4701
   private val listener = object : BaseActivityEventListener() {
-    override fun onActivityResult(activity: Activity, code: Int, result: Int, intent: Intent?) {
-      if (code != requestCode) return
+    override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+      if (requestCode != documentRequestCode) return
       val promise = pending ?: return
       val content = exportText
       pending = null
       exportText = null
-      val uri = intent?.data
-      if (result != Activity.RESULT_OK || uri == null) {
+      val uri = data?.data
+      if (resultCode != Activity.RESULT_OK || uri == null) {
         if (content != null) promise.resolve(false) else promise.resolve(null)
         return
       }
@@ -64,7 +64,7 @@ class OrbiaDocumentsModule(private val context: ReactApplicationContext) : React
     pending = promise
     exportText = content
     activity.runOnUiThread {
-      try { activity.startActivityForResult(intent, requestCode) }
+      try { activity.startActivityForResult(intent, documentRequestCode) }
       catch (_: Exception) { pending = null; exportText = null; promise.reject("DOCUMENT_UNAVAILABLE", "No document picker is available.") }
     }
   }

@@ -1,8 +1,7 @@
-import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useApp } from '../../app/store';
-import { calendarDate } from '../../domain/models';
 import { dateAtNoon, shiftDate } from '../../domain/calendar';
+import { calendarDate } from '../../domain/models';
 import { Button, Card, Label, Section, useUi } from '../../ui/kit';
 import type { OpenEditor } from '../workspace/Screens';
 export function InsightsPanel({ open }: { open: OpenEditor }) {
@@ -51,13 +50,11 @@ export function InsightsPanel({ open }: { open: OpenEditor }) {
       ))}
       <Section title={t('weeklyActivity')}>
         <Card>
-          <View
-            style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}
-          >
+          <View style={layoutStyles.viewFlexDirection}>
             {activity.map(day => (
               <View
                 key={day.date}
-                style={{ flex: 1, gap: 8, alignItems: 'center' }}
+                style={layoutStyles.viewFlex}
                 accessibilityLabel={`${new Intl.DateTimeFormat(language, {
                   dateStyle: 'full',
                 }).format(dateAtNoon(day.date))}: ${day.count} ${t(
@@ -65,20 +62,15 @@ export function InsightsPanel({ open }: { open: OpenEditor }) {
                 )}`}
               >
                 <Label size={12}>{day.count}</Label>
-                <View
-                  style={{
-                    height: 80,
-                    width: '100%',
-                    justifyContent: 'flex-end',
-                  }}
-                >
+                <View style={layoutStyles.viewHeight}>
                   <View
-                    style={{
-                      height: (day.count / max) * 80,
-                      minHeight: 2,
-                      backgroundColor: day.count ? c.primary : c.border,
-                      borderRadius: 6,
-                    }}
+                    style={[
+                      layoutStyles.viewMinHeight,
+                      {
+                        height: (day.count / max) * 80,
+                        backgroundColor: day.count ? c.primary : c.border,
+                      },
+                    ]}
                   />
                 </View>
                 <Label muted size={11}>
@@ -112,23 +104,23 @@ export function InsightsPanel({ open }: { open: OpenEditor }) {
                     max: Math.max(1, milestones.length),
                     now: complete,
                   }}
-                  style={{
-                    height: 6,
-                    backgroundColor: c.border,
-                    borderRadius: 4,
-                    overflow: 'hidden',
-                  }}
+                  style={[
+                    layoutStyles.viewHeight2,
+                    { backgroundColor: c.border },
+                  ]}
                 >
                   <View
-                    style={{
-                      height: 6,
-                      width: `${
-                        milestones.length
-                          ? (complete / milestones.length) * 100
-                          : 0
-                      }%`,
-                      backgroundColor: c.primary,
-                    }}
+                    style={[
+                      layoutStyles.viewHeight3,
+                      {
+                        width: `${
+                          milestones.length
+                            ? (complete / milestones.length) * 100
+                            : 0
+                        }%`,
+                        backgroundColor: c.primary,
+                      },
+                    ]}
                   />
                 </View>
                 <Button
@@ -144,3 +136,12 @@ export function InsightsPanel({ open }: { open: OpenEditor }) {
     </>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewFlexDirection: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
+  viewFlex: { flex: 1, gap: 8, alignItems: 'center' },
+  viewHeight: { height: 80, width: '100%', justifyContent: 'flex-end' },
+  viewMinHeight: { minHeight: 2, borderRadius: 6 },
+  viewHeight2: { height: 6, borderRadius: 4, overflow: 'hidden' },
+  viewHeight3: { height: 6 },
+});

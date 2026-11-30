@@ -6,6 +6,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.uimanager.ViewManager
 
 class OrbiaDocumentsPackage : ReactPackage {
-  override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(OrbiaDocumentsModule(context))
-  override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
+  @Deprecated("Legacy ReactPackage entry point required by the Android SAF module")
+  override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> = listOf(OrbiaDocumentsModule(reactContext))
+  override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }

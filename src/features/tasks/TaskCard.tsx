@@ -1,5 +1,4 @@
-import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { OpenEditor } from '../../app/navigationTypes';
 import { useApp } from '../../app/store';
 import { type TaskItem } from '../../domain/models';
@@ -17,7 +16,7 @@ export function TaskCard({ task, open }: { task: TaskItem; open: OpenEditor }) {
   );
   return (
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+      <View style={layoutStyles.viewFlexDirection}>
         <Check
           checked={!!task.completedAt}
           disabled={busy}
@@ -28,13 +27,13 @@ export function TaskCard({ task, open }: { task: TaskItem; open: OpenEditor }) {
             }
           }}
         />
-        <View style={{ flex: 1, gap: 4, paddingTop: 10 }}>
+        <View style={layoutStyles.viewFlex}>
           <Label
             bold
             muted={!!task.completedAt}
             style={
               task.completedAt
-                ? { textDecorationLine: 'line-through' }
+                ? layoutStyles.labelTextDecorationLine
                 : undefined
             }
           >
@@ -64,10 +63,7 @@ export function TaskCard({ task, open }: { task: TaskItem; open: OpenEditor }) {
         .filter(item => item.taskId === task.id)
         .sort((a, b) => a.position - b.position)
         .map(item => (
-          <View
-            key={item.id}
-            style={{ flexDirection: 'row', alignItems: 'center' }}
-          >
+          <View key={item.id} style={layoutStyles.viewFlexDirection2}>
             <Check
               checked={!!item.completed}
               label={item.title}
@@ -75,7 +71,7 @@ export function TaskCard({ task, open }: { task: TaskItem; open: OpenEditor }) {
                 run(repo => repo.subtask(item.id, !item.completed));
               }}
             />
-            <View style={{ flex: 1 }}>
+            <View style={layoutStyles.viewFlex2}>
               <Label muted>{item.title}</Label>
             </View>
           </View>
@@ -127,3 +123,11 @@ export function TaskCard({ task, open }: { task: TaskItem; open: OpenEditor }) {
     </Card>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewFlexDirection: { flexDirection: 'row', alignItems: 'flex-start' },
+  viewFlex: { flex: 1, gap: 4, paddingTop: 10 },
+  labelTextDecorationLine: { textDecorationLine: 'line-through' },
+  viewFlexDirection2: { flexDirection: 'row', alignItems: 'center' },
+  viewFlex2: { flex: 1 },
+});

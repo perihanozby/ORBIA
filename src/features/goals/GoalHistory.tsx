@@ -1,5 +1,4 @@
-import React from 'react';
-import { FlatList, Modal, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../app/store';
 import type { Goal } from '../../domain/models';
@@ -24,7 +23,12 @@ export function GoalHistory({
       animationType={reduced ? 'none' : 'slide'}
       onRequestClose={close}
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+      <SafeAreaView
+        style={[
+          layoutStyles.safeAreaViewFlex,
+          { backgroundColor: c.background },
+        ]}
+      >
         <FlatList
           data={events}
           keyExtractor={event => event.id}
@@ -56,3 +60,7 @@ export function GoalHistory({
     </Modal>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  safeAreaViewFlex: { flex: 1 },
+});

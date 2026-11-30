@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useApp } from '../../app/store';
 import { BrandMark, Icon } from '../../ui/Icon';
 import { Button, Card, Label, styles, useUi } from '../../ui/kit';
@@ -17,20 +17,11 @@ export function Onboarding() {
     run(repo => repo.preference('onboarded', 'yes'));
   };
   return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: 'center',
-        padding: 24,
-        gap: 24,
-      }}
-    >
-      <View
-        style={{ maxWidth: 600, width: '100%', alignSelf: 'center', gap: 24 }}
-      >
+    <ScrollView contentContainerStyle={layoutStyles.scrollViewFlexGrow}>
+      <View style={layoutStyles.viewMaxWidth}>
         <View style={styles.row}>
           <BrandMark color={c.primary} />
-          <View style={{ flex: 1 }}>
+          <View style={layoutStyles.viewFlex}>
             <Label size={24} bold>
               ORBIA
             </Label>
@@ -54,12 +45,10 @@ export function Onboarding() {
           {pages.map((_, index) => (
             <View
               key={index}
-              style={{
-                height: 4,
-                width: 32,
-                borderRadius: 3,
-                backgroundColor: index === page ? c.primary : c.border,
-              }}
+              style={[
+                layoutStyles.viewHeight,
+                { backgroundColor: index === page ? c.primary : c.border },
+              ]}
             />
           ))}
           <Label muted size={12}>
@@ -109,3 +98,15 @@ export function Onboarding() {
     </ScrollView>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  scrollViewFlexGrow: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 24,
+    gap: 24,
+  },
+  viewMaxWidth: { maxWidth: 600, width: '100%', alignSelf: 'center', gap: 24 },
+  viewFlex: { flex: 1 },
+  viewHeight: { height: 4, width: 32, borderRadius: 3 },
+});

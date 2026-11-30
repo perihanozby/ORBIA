@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { OpenEditor } from '../../app/navigationTypes';
 import { useApp } from '../../app/store';
 import { type Goal } from '../../domain/models';
@@ -38,19 +38,13 @@ export function GoalCard({ goal, open }: { goal: Goal; open: OpenEditor }) {
           max: Math.max(1, milestones.length),
           now: done,
         }}
-        style={{
-          height: 6,
-          borderRadius: 4,
-          backgroundColor: c.surface,
-          overflow: 'hidden',
-        }}
+        style={[layoutStyles.viewHeight, { backgroundColor: c.surface }]}
       >
         <View
-          style={{
-            height: 6,
-            width: `${progress * 100}%`,
-            backgroundColor: c.primary,
-          }}
+          style={[
+            layoutStyles.viewHeight2,
+            { width: `${progress * 100}%`, backgroundColor: c.primary },
+          ]}
         />
       </View>
       <Label muted>
@@ -60,7 +54,7 @@ export function GoalCard({ goal, open }: { goal: Goal; open: OpenEditor }) {
         }).format(progress)}
       </Label>
       {milestones.map(m => (
-        <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View key={m.id} style={layoutStyles.viewFlexDirection}>
           <Check
             checked={!!m.completed}
             label={m.title}
@@ -68,7 +62,7 @@ export function GoalCard({ goal, open }: { goal: Goal; open: OpenEditor }) {
               run(r => r.milestone(m.id, !m.completed));
             }}
           />
-          <View style={{ flex: 1 }}>
+          <View style={layoutStyles.viewFlex}>
             <Label>{m.title}</Label>
           </View>
         </View>
@@ -122,3 +116,10 @@ export function GoalCard({ goal, open }: { goal: Goal; open: OpenEditor }) {
     </Card>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewHeight: { height: 6, borderRadius: 4, overflow: 'hidden' },
+  viewHeight2: { height: 6 },
+  viewFlexDirection: { flexDirection: 'row', alignItems: 'center' },
+  viewFlex: { flex: 1 },
+});

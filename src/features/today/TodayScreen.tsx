@@ -1,5 +1,4 @@
-import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { OpenEditor } from '../../app/navigationTypes';
 import { useApp } from '../../app/store';
 import { isHabitDue, type TaskItem } from '../../domain/models';
@@ -33,7 +32,7 @@ export function TodayScreen({ open }: { open: OpenEditor }) {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.row}>
-        <View style={{ flex: 1 }}>
+        <View style={layoutStyles.viewFlex}>
           <Label bold size={20}>
             ORBIA
           </Label>
@@ -48,7 +47,7 @@ export function TodayScreen({ open }: { open: OpenEditor }) {
           }).format(new Date())}
         </Label>
       </View>
-      <View style={{ gap: 12 }}>
+      <View style={layoutStyles.viewGap}>
         <Label muted size={11} bold>
           {t('compass')}
         </Label>
@@ -64,16 +63,17 @@ export function TodayScreen({ open }: { open: OpenEditor }) {
           {completed} / {tasks.length}
         </Label>
         <Label muted>{t('completed')}</Label>
-        <View
-          style={{ height: 5, backgroundColor: c.surface, borderRadius: 5 }}
-        >
+        <View style={[layoutStyles.viewHeight, { backgroundColor: c.surface }]}>
           <View
-            style={{
-              height: 5,
-              width: `${tasks.length ? (completed / tasks.length) * 100 : 0}%`,
-              backgroundColor: c.primary,
-              borderRadius: 5,
-            }}
+            style={[
+              layoutStyles.viewHeight2,
+              {
+                width: `${
+                  tasks.length ? (completed / tasks.length) * 100 : 0
+                }%`,
+                backgroundColor: c.primary,
+              },
+            ]}
           />
         </View>
       </Card>
@@ -145,3 +145,10 @@ export function TodayScreen({ open }: { open: OpenEditor }) {
     </ScrollView>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewFlex: { flex: 1 },
+  viewGap: { gap: 12 },
+  viewHeight: { height: 5, borderRadius: 5 },
+  viewHeight2: { height: 5, borderRadius: 5 },
+});

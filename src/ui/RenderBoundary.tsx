@@ -1,7 +1,7 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
-import { Button, Card, Label } from './kit';
+import { ScrollView, StyleSheet } from 'react-native';
 import { translate, type Language } from '../app/strings';
+import { Button, Card, Label } from './kit';
 export class RenderBoundary extends React.Component<
   { children: React.ReactNode; language: Language },
   { failed: boolean }
@@ -17,13 +17,7 @@ export class RenderBoundary extends React.Component<
     const t = (key: 'renderError' | 'renderErrorBody' | 'retry') =>
       translate(this.props.language, key);
     return (
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'center',
-          padding: 24,
-        }}
-      >
+      <ScrollView contentContainerStyle={layoutStyles.scrollViewFlexGrow}>
         <Card>
           <Label bold size={24}>
             {t('renderError')}
@@ -38,3 +32,7 @@ export class RenderBoundary extends React.Component<
     );
   }
 }
+
+const layoutStyles = StyleSheet.create({
+  scrollViewFlexGrow: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+});

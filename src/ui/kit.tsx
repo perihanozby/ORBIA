@@ -8,8 +8,8 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { light, dark } from '../theme/tokens';
 import { translate, type Language, type StringKey } from '../app/strings';
+import { dark, light } from '../theme/tokens';
 
 export const UiContext = createContext({
   language: 'en' as Language,
@@ -44,8 +44,8 @@ export function Label({
           color: muted ? c.secondaryText : c.text,
           fontSize: size,
           lineHeight: size * 1.45,
-          fontWeight: bold ? '600' : '400',
         },
+        bold ? styles.semibold : styles.regular,
         style,
       ]}
     >
@@ -91,12 +91,10 @@ export function Button({
       ]}
     >
       <Text
-        style={{
-          color: secondary ? c.text : c.background,
-          fontSize: 14,
-          fontWeight: '600',
-          textAlign: 'center',
-        }}
+        style={[
+          layoutStyles.textFontSize,
+          { color: secondary ? c.text : c.background },
+        ]}
       >
         {label}
       </Text>
@@ -136,10 +134,11 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
         {...props}
         accessibilityLabel={label}
         placeholderTextColor={c.secondaryText}
+        underlineColorAndroid="transparent"
         style={[
           styles.input,
           { color: c.text, backgroundColor: c.surface, borderColor: c.border },
-          props.multiline && { minHeight: 112, textAlignVertical: 'top' },
+          props.multiline && layoutStyles.textInputMinHeight,
           props.style,
         ]}
       />
@@ -217,13 +216,17 @@ export function Check({
         ]}
       >
         {checked && (
-          <Text style={{ color: c.background, fontWeight: '700' }}>✓</Text>
+          <Text style={[layoutStyles.textFontWeight, { color: c.background }]}>
+            ✓
+          </Text>
         )}
       </View>
     </Pressable>
   );
 }
 export const styles = StyleSheet.create({
+  semibold: { fontWeight: '600' },
+  regular: { fontWeight: '400' },
   page: { paddingHorizontal: 24, paddingBottom: 40, paddingTop: 20, gap: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   section: { gap: 12 },
@@ -280,4 +283,10 @@ export const styles = StyleSheet.create({
     right: 5,
     top: 10,
   },
+});
+
+const layoutStyles = StyleSheet.create({
+  textFontSize: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  textInputMinHeight: { minHeight: 112, textAlignVertical: 'top' },
+  textFontWeight: { fontWeight: '700' },
 });

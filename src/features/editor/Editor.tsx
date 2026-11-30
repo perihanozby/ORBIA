@@ -1,14 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../app/store';
+import type { Goal, Habit, Note, TaskItem } from '../../domain/models';
 import { localDate, validateTitle } from '../../domain/productivity';
+import type { Recurrence } from '../../domain/recurrence';
 import { validateTime } from '../../domain/time';
 import { requestReminderPermission } from '../../services/reminders';
-import type { Goal, Habit, Note, TaskItem } from '../../domain/models';
 import { Button, Field, Label, styles, useUi } from '../../ui/kit';
 import { useReducedMotion } from '../../ui/useReducedMotion';
-import type { Recurrence } from '../../domain/recurrence';
 export type EditRequest =
   | { kind: 'task'; item?: TaskItem; date?: string }
   | { kind: 'goal'; item?: Goal }
@@ -21,7 +28,7 @@ export function Editor({
   request: EditRequest;
   close: () => void;
 }) {
-  const { t, c } = useUi();
+  const { t, c, isDark } = useUi();
   const reducedMotion = useReducedMotion();
   const { data, run, busy } = useApp();
   const original = request.item;
@@ -271,13 +278,19 @@ export function Editor({
       animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={exit}
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <SafeAreaView
+        style={[
+          layoutStyles.safeAreaViewFlex,
+          { backgroundColor: c.background },
+        ]}
+      >
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.page}
         >
           <View style={styles.row}>
-            <View style={{ flex: 1 }}>
+            <View style={layoutStyles.viewFlex}>
               <Label size={26} bold>
                 {t(heading)}
               </Label>
@@ -492,3 +505,8 @@ export function Editor({
     </Modal>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  safeAreaViewFlex: { flex: 1 },
+  viewFlex: { flex: 1 },
+});

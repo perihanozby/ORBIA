@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useDeferredValue, useState } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { useCallback, useDeferredValue, useState } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { APP_VERSION } from '../../app/config';
 import type { OpenEditor } from '../../app/navigationTypes';
 import { useApp } from '../../app/store';
@@ -281,7 +281,10 @@ export function MoreScreen({ open }: { open: OpenEditor }) {
       {page === 'about' && (
         <Card>
           <View
-            style={[styles.orbit, { borderColor: c.primary, margin: 12 }]}
+            style={[
+              styles.orbit,
+              [layoutStyles.viewMargin, { borderColor: c.primary }],
+            ]}
           />
           <Label size={28} bold>
             ORBIA
@@ -293,3 +296,7 @@ export function MoreScreen({ open }: { open: OpenEditor }) {
     </ScrollView>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewMargin: { margin: 12 },
+});

@@ -29,7 +29,10 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" v
 write('assets/brand/orbia-icon.svg', icon);
 write('release/store/icon-512.png', png(icon, 512));
 for (const [density, width] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192})) {
-  for (const name of ['ic_launcher', 'ic_launcher_round']) write(`android/app/src/main/res/mipmap-${density}/${name}.png`, png(icon, width));
+  const square = icon.replace('<rect width="512" height="512" fill="#F8F7F3"/>', '<rect x="8" y="8" width="496" height="496" rx="100" fill="#F8F7F3"/>');
+  const round = icon.replace('<rect width="512" height="512" fill="#F8F7F3"/>', '<circle cx="256" cy="256" r="244" fill="#F8F7F3"/>');
+  write(`android/app/src/main/res/mipmap-${density}/ic_launcher.png`, png(square, width));
+  write(`android/app/src/main/res/mipmap-${density}/ic_launcher_round.png`, png(round, width));
 }
 const copy = {en:{tagline:'Make room for what matters.',features:'Tasks · Goals · Habits'},tr:{tagline:'Önemli olana yer aç.',features:'Görevler · Hedefler · Alışkanlıklar'}};
 for (const [locale, text] of Object.entries(copy)) {

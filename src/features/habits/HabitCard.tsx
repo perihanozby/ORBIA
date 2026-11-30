@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { OpenEditor } from '../../app/navigationTypes';
 import { useApp } from '../../app/store';
 import { habitStats } from '../../domain/habitStats';
@@ -26,8 +26,8 @@ export function HabitCard({ habit, open }: { habit: Habit; open: OpenEditor }) {
   });
   return (
     <Card tint={isDark ? c.surface : c.peach}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
+      <View style={layoutStyles.viewFlexDirection}>
+        <View style={layoutStyles.viewFlex}>
           <Label size={18} bold>
             {habit.title}
           </Label>
@@ -76,10 +76,7 @@ export function HabitCard({ habit, open }: { habit: Habit; open: OpenEditor }) {
               o.state === 'complete',
           );
           return (
-            <View
-              key={date}
-              style={{ alignItems: 'center', gap: 5, minWidth: 28 }}
-            >
+            <View key={date} style={layoutStyles.viewAlignItems}>
               <Label size={11} muted>
                 {new Intl.DateTimeFormat(language, {
                   weekday: 'narrow',
@@ -89,19 +86,21 @@ export function HabitCard({ habit, open }: { habit: Habit; open: OpenEditor }) {
                 accessibilityLabel={`${date}: ${
                   complete ? t('completed') : t('none')
                 }`}
-                style={{
-                  width: 23,
-                  height: 23,
-                  borderRadius: 12,
-                  backgroundColor: complete ? c.primary : c.surface,
-                  borderWidth: 1,
-                  borderColor: c.border,
-                }}
+                style={[
+                  layoutStyles.viewWidth,
+                  {
+                    backgroundColor: complete ? c.primary : c.surface,
+                    borderColor: c.border,
+                  },
+                ]}
               >
                 {complete ? (
                   <Label
                     size={12}
-                    style={{ textAlign: 'center', color: c.background }}
+                    style={[
+                      layoutStyles.labelTextAlign,
+                      { color: c.background },
+                    ]}
                   >
                     ✓
                   </Label>
@@ -160,3 +159,11 @@ export function HabitCard({ habit, open }: { habit: Habit; open: OpenEditor }) {
     </Card>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewFlexDirection: { flexDirection: 'row', alignItems: 'center' },
+  viewFlex: { flex: 1 },
+  viewAlignItems: { alignItems: 'center', gap: 5, minWidth: 28 },
+  viewWidth: { width: 23, height: 23, borderRadius: 12, borderWidth: 1 },
+  labelTextAlign: { textAlign: 'center' },
+});

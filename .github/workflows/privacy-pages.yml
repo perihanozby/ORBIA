@@ -1,0 +1,35 @@
+name: Publish ORBIA privacy policy (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: orbia-privacy-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check policy contents
+        run: |
+          test -s release/privacy/index.html
+          test -f release/privacy/.nojekyll
+          grep -q 'com.asteriagod.orbia' release/privacy/index.html
+          grep -q 'asterigod@gmail.com' release/privacy/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: release/privacy
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

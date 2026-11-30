@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useApp } from '../../app/store';
-import { calendarDate, isHabitDue, type TaskItem } from '../../domain/models';
 import { dateAtNoon, monthGrid } from '../../domain/calendar';
+import { calendarDate, isHabitDue, type TaskItem } from '../../domain/models';
+import type { LocalDate } from '../../domain/productivity';
+import { Icon } from '../../ui/Icon';
 import { Button, Card, Label, Section, useUi } from '../../ui/kit';
 import type { OpenEditor } from '../workspace/Screens';
-import { Icon } from '../../ui/Icon';
-import type { LocalDate } from '../../domain/productivity';
 export function CalendarPanel({
   open,
   renderTask = () => null,
@@ -64,21 +70,16 @@ export function CalendarPanel({
   return (
     <>
       <Label muted>{t('calendarHint')}</Label>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={layoutStyles.viewFlexDirection}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('previous')}
           onPress={() => move(-1)}
-          style={{
-            minWidth: 48,
-            minHeight: 48,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={layoutStyles.pressableMinWidth}
         >
           <Icon name="previous" color={c.primary} />
         </Pressable>
-        <Label bold size={18} style={{ flex: 1, textAlign: 'center' }}>
+        <Label bold size={18} style={layoutStyles.labelFlex}>
           {new Intl.DateTimeFormat(language, {
             month: 'long',
             year: 'numeric',
@@ -88,34 +89,25 @@ export function CalendarPanel({
           accessibilityRole="button"
           accessibilityLabel={t('next')}
           onPress={() => move(1)}
-          style={{
-            minWidth: 48,
-            minHeight: 48,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={layoutStyles.pressableMinWidth2}
         >
           <Icon name="next" color={c.primary} />
         </Pressable>
       </View>
       <ScrollView
         horizontal
-        style={{ marginHorizontal: -12 }}
+        style={layoutStyles.scrollViewMarginHorizontal}
         contentContainerStyle={{ minWidth: cell * 7 }}
       >
-        <View style={{ width: cell * 7, gap: 4 }}>
-          <View style={{ flexDirection: 'row' }}>
+        <View style={[layoutStyles.viewGap, { width: cell * 7 }]}>
+          <View style={layoutStyles.viewFlexDirection2}>
             {Array.from({ length: 7 }, (_, index) => {
               const day = (index + weekStart) % 7;
               const date = new Date(2026, 10, 1 + day, 12);
               return (
                 <View
                   key={day}
-                  style={{
-                    width: cell,
-                    alignItems: 'center',
-                    paddingVertical: 8,
-                  }}
+                  style={[layoutStyles.viewAlignItems, { width: cell }]}
                 >
                   <Label size={12} bold muted>
                     {new Intl.DateTimeFormat(language, {
@@ -127,7 +119,7 @@ export function CalendarPanel({
             })}
           </View>
           {Array.from({ length: grid.length / 7 }, (_, row) => (
-            <View key={row} style={{ flexDirection: 'row' }}>
+            <View key={row} style={layoutStyles.viewFlexDirection3}>
               {grid.slice(row * 7, row * 7 + 7).map((date, index) =>
                 date ? (
                   <Pressable
@@ -136,28 +128,30 @@ export function CalendarPanel({
                     accessibilityLabel={dayLabel(date)}
                     accessibilityState={{ selected: date === selected }}
                     onPress={() => setSelected(date)}
-                    style={({ pressed }) => ({
-                      width: cell,
-                      minHeight: cell,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: 4,
-                      opacity: pressed ? 0.65 : 1,
-                    })}
+                    style={({ pressed }) => [
+                      layoutStyles.pressableAlignItems,
+                      {
+                        width: cell,
+                        minHeight: cell,
+                        opacity: pressed ? 0.65 : 1,
+                      },
+                    ]}
                   >
                     <View
-                      style={{
-                        width: cell - 8,
-                        minHeight: cell - 8,
-                        borderRadius: 16,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor:
-                          date === selected ? c.primary : c.surface,
-                        borderWidth: date === calendarDate() ? 2 : 1,
-                        borderColor:
-                          date === calendarDate() ? c.primary : c.border,
-                      }}
+                      style={[
+                        layoutStyles.viewBorderRadius,
+                        date === calendarDate()
+                          ? layoutStyles.todayBorder
+                          : layoutStyles.dayBorder,
+                        {
+                          width: cell - 8,
+                          minHeight: cell - 8,
+                          backgroundColor:
+                            date === selected ? c.primary : c.surface,
+                          borderColor:
+                            date === calendarDate() ? c.primary : c.border,
+                        },
+                      ]}
                     >
                       <Label
                         bold={date === selected}
@@ -171,20 +165,20 @@ export function CalendarPanel({
                       </Label>
                       {(habitId
                         ? data.occurrences.some(
-                            row =>
-                              row.habitId === habitId &&
-                              row.date === date &&
-                              row.state === 'complete',
+                            occurrence =>
+                              occurrence.habitId === habitId &&
+                              occurrence.date === date &&
+                              occurrence.state === 'complete',
                           )
                         : data.tasks.some(task => task.dueDate === date)) && (
                         <View
-                          style={{
-                            width: 4,
-                            height: 4,
-                            borderRadius: 2,
-                            backgroundColor:
-                              date === selected ? c.background : c.primary,
-                          }}
+                          style={[
+                            layoutStyles.viewWidth,
+                            {
+                              backgroundColor:
+                                date === selected ? c.background : c.primary,
+                            },
+                          ]}
                         />
                       )}
                     </View>
@@ -236,9 +230,7 @@ export function CalendarPanel({
                   )}
                 </Label>
                 {selected <= calendarDate() && (
-                  <View
-                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-                  >
+                  <View style={layoutStyles.viewFlexDirection4}>
                     <Button
                       secondary
                       label={t(
@@ -282,3 +274,39 @@ export function CalendarPanel({
     </>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  todayBorder: { borderWidth: 2 },
+  dayBorder: { borderWidth: 1 },
+  viewFlexDirection: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pressableMinWidth: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  labelFlex: { flex: 1, textAlign: 'center' },
+  pressableMinWidth2: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrollViewMarginHorizontal: { marginHorizontal: -12 },
+  viewGap: { gap: 4 },
+  viewFlexDirection2: { flexDirection: 'row' },
+  viewAlignItems: { alignItems: 'center', paddingVertical: 8 },
+  viewFlexDirection3: { flexDirection: 'row' },
+  pressableAlignItems: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+  },
+  viewBorderRadius: {
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewWidth: { width: 4, height: 4, borderRadius: 2 },
+  viewFlexDirection4: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+});

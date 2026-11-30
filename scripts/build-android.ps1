@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('debug', 'qa', 'bundle')][string]$Target = 'debug',
+    [ValidateSet('debug', 'qa', 'bundle', 'device')][string]$Target = 'debug',
     [ValidatePattern('^(arm64-v8a|armeabi-v7a|x86_64|x86)(,(arm64-v8a|armeabi-v7a|x86_64|x86))*$')]
     [string]$Architectures = 'arm64-v8a',
     [switch]$RunLint
@@ -11,8 +11,9 @@ $sdkPath = 'C:\Android\Sdk'
 if (!(Test-Path -LiteralPath (Join-Path $javaPath 'bin\java.exe'))) { throw 'Approved Java 17 installation is missing.' }
 if (!(Test-Path -LiteralPath $sdkPath)) { throw 'Approved Android SDK is missing.' }
 if ($Target -eq 'bundle' -and !$PSBoundParameters.ContainsKey('Architectures')) { $Architectures = 'arm64-v8a,armeabi-v7a' }
-$buildTask = @{ debug = 'assembleDebug'; qa = 'assembleQaRelease'; bundle = 'bundleRelease' }[$Target]
+$buildTask = @{ debug = 'assembleDebug'; qa = 'assembleQaRelease'; bundle = 'bundleRelease'; device = 'assembleDeviceTest' }[$Target]
 $buildTasks=@($buildTask)
+if($Target -eq 'device'){$buildTasks+='assembleDeviceTestAndroidTest'}
 if($RunLint){$buildTasks+=':app:lintRelease'}
 $priorJava = $env:JAVA_HOME
 $priorSdk = $env:ANDROID_HOME

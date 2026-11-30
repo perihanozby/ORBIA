@@ -1,5 +1,5 @@
-import React, { useDeferredValue, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { useDeferredValue, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 import type { OpenEditor } from '../../app/navigationTypes';
 import { useApp } from '../../app/store';
 import type { StringKey } from '../../app/strings';
@@ -56,7 +56,7 @@ export function TasksScreen({ open }: { open: OpenEditor }) {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.page}
       ListHeaderComponent={
-        <View style={{ gap: 24, marginBottom: 24 }}>
+        <View style={layoutStyles.viewGap}>
           <Label size={30} bold>
             {t('tasks')}
           </Label>
@@ -119,3 +119,7 @@ export function TasksScreen({ open }: { open: OpenEditor }) {
     />
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  viewGap: { gap: 24, marginBottom: 24 },
+});
